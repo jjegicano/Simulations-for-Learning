@@ -1,3 +1,20 @@
+<!--
+  Simulations for Learning — R-410A HVAC/R Thermodynamic & Diagnostic Simulator
+  Copyright (C) 2026 Joseph John Evidente Gicano, RMEE, LPT
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program. If not, see <https://www.gnu.org/licenses/>.
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -291,7 +308,7 @@ header select{width:auto !important;display:inline-block;margin:0}
       <div class="small" style="font-weight:700;color:#1565c0;margin-bottom:2px">① Set the start date &amp; time first</div>
       <label style="margin-top:2px">Simulation start — date &amp; time (Philippine time)</label>
       <div class="row"><input type="date" id="inDate"><input type="time" id="inTime"></div>
-      <div class="note" id="dtNote">② Then press Start. Date and time cannot be changed once the simulation has started. Press Reset to change them.</div>
+      <div class="note" id="dtNote">② Choose the date, time, place and weather source <b>before</b> pressing Start. They cannot be changed while the simulation is running: press <b>■ Stop</b>, then <b>⟲ Reset</b> first.</div>
     </div>
       <button class="btn pri" id="btnStart" style="width:100%;font-size:16px;padding:12px;background:#2e7d32;border-color:#2e7d32">▶ START SIMULATION</button>
       <button class="btn" id="btnStop" style="display:none;width:100%;font-size:16px;padding:12px;background:#c62828;border-color:#c62828;color:#fff">■ STOP</button>
@@ -599,8 +616,8 @@ header select{width:auto !important;display:inline-block;margin:0}
 <li><b>Try the bulb conditions.</b> Loose → bulb reads warm → valve overfeeds → low superheat. Unmounted → valve wide open → flooding and liquid floodback. Lost charge → valve closes → suction collapses → the low-pressure switch trips and the unit short-cycles on LP.</li>
 <li><b>Inject faults</b> and change the <b>outdoor ambient</b> and <b>room heat load</b>. The diagnosis box gives a technician-style interpretation once the run is stable.</li>
 <li><b>Read the P-h chart</b>: points 1→2 compression, 2→3 condenser (desuperheat, condense, subcool), 3→4 expansion through the TXV, 4→1 evaporator then suction line. The trend chart shows pressures, room temperature with the deadband, amps, superheat and subcooling over time.</li>
-<li>Go to tab <b>②</b> to practise the actual superheat measurement on the running unit, tab <b>⑤</b> to see every equation with live numbers.</li>
-<li><b>Know the limits.</b> Before using the numbers for teaching or demonstrations, read tab <b>⑥ Capabilities, Limits &amp; Assumptions</b>: what the model represents, what it simplifies or leaves out, and every assumed value.</li>
+<li>Go to tab <b>⑦ Measuring SH &amp; SC</b> to practise the actual superheat measurement on the running unit, tab <b>⑩ Live Math</b> to see every equation with live numbers.</li>
+<li><b>Know the limits.</b> Before using the numbers for teaching or demonstrations, read tab <b>⑪ Limits</b> (and <b>⑫ Accuracy</b>): what the model represents, what it simplifies or leaves out, and every assumed value.</li>
 </ol>
 <div class="callout"><b>Tip:</b> Let the unit run 10–15 simulated minutes before judging charge. The diagnosis box waits for this on purpose — the same discipline applies in the field.</div>
 <h3>Controls reference</h3>
@@ -611,7 +628,7 @@ header select{width:auto !important;display:inline-block;margin:0}
 <tr><td>Room internal load</td><td>Sensible heat from people, lights, equipment (kW) added to the room energy balance.</td></tr>
 <tr><td>Supply voltage</td><td>Current = power ÷ (√3·V·PF): lower voltage, higher amps for the same work.</td></tr>
 <tr><td>Charge</td><td>Total kg of R-410A in the system; the model distributes it between coils and lines every step.</td></tr>
-<tr><td>TXV spindle</td><td>Spring force (static superheat), see force balance in tab ⑤.</td></tr>
+<tr><td>TXV spindle</td><td>Spring force (static superheat), see force balance in tab ⑩.</td></tr>
 <tr><td>Bulb condition</td><td>What temperature the bulb feels and how fast; or zero bulb pressure (lost charge).</td></tr>
 <tr><td>Faults</td><td>Airflow, coil fouling, fan failure, drier restriction, reversed phase rotation (scroll runs backwards).</td></tr>
 <tr><td>HP reset</td><td>The high-pressure switch is manual-reset (610 psig cut-out); LP switch is auto-reset (60 psig out / 95 psig in).</td></tr>
@@ -963,7 +980,7 @@ function phClimate(doy, site) {
   const W = phSite(site).d;
   const cum = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365], mid = i => (cum[i] + cum[i + 1]) / 2;
   const x = doy - 0.5; let i = 0; while (i < 11 && x >= mid(i + 1)) i++;
-  let a = i, b = (i + 1) % 12, xa = mid(a), xb = mid(i + 1); if (x < mid(0)) { a = 11; b = 0; xa = mid(11) - 365; xb = mid(0); }
+  let a = i, b = (i + 1) % 12, xa = mid(a), xb = i < 11 ? mid(i + 1) : mid(0) + 365; if (x < mid(0)) { a = 11; b = 0; xa = mid(11) - 365; xb = mid(0); }
   const f = (x - xa) / (xb - xa), r = [0, 0, 0, 0]; for (let k = 0; k < 4; k++) r[k] = W[a][k] + (W[b][k] - W[a][k]) * f;
   return { tmax: r[0], tmin: r[1], td: r[2], rd: r[3] };
 }
@@ -2394,7 +2411,7 @@ function buildLimits() {
     'Safety controls: LP switch (auto reset), HP switch (manual reset), 3-minute anti-short-cycle timer. Motor overload, discharge thermostat, crankcase heater, freeze-stat and phase monitor are not modelled.'])}
   <h4>Dynamics</h4>
   ${li([
-    'Transients come from a quasi-steady solution plus first-order lags (time constants in tab ⑤). This reproduces the shape and timing of start-up and shut-down well enough for teaching, but it is not a full transient (distributed-mass) model.',
+    'Transients come from a quasi-steady solution plus first-order lags (time constants in tab ⑩). This reproduces the shape and timing of start-up and shut-down well enough for teaching, but it is not a full transient (distributed-mass) model.',
     'Liquid slugging, oil foaming at start-up and valve damage are not simulated; floodback is flagged when liquid reaches the compressor.',
     'Coil frost growth and melt rates are empirical.'])}
   <h4>Electrical</h4>
@@ -2408,7 +2425,7 @@ function buildLimits() {
     'Outdoor ambient is constant unless you change it. Condenser air recirculation and solar heating of the outdoor unit are not modelled.'])}
   <h4>Equipment identity</h4>
   ${li(['38HOP, 40RUA and Danfoss identify the configuration being taught. Component parameters are <b>representative values calibrated to a 10 TR rating point</b>, not manufacturer catalogue data.'])}
-  <h4>Measurement bench (tab ②)</h4>
+  <h4>Measurement bench (tab ⑦)</h4>
   ${li(['Error sizes for an uninsulated clamp and early readings are illustrative estimates; real errors depend on sun, wind, pipe size and clamp type.'])}
 
   <h3>3. Assumptions (all values used)</h3>
@@ -2521,11 +2538,12 @@ function bind() {
   $('inCof').onchange = e => { IN.cof = e.target.value; envUpdate(); loadLabels(); };
   $('inHours').onchange = e => { IN.hours = e.target.checked; envUpdate(); loadLabels(); };
   $('inSun').oninput = e => { IN.sun = +e.target.value; envUpdate(); loadLabels(); };
-  $('inDate').onchange = e => { if (e.target.value) IN.date = e.target.value; envUpdate(); loadLabels(); };
-  $('inTime').onchange = e => { if (e.target.value) IN.time = e.target.value; envUpdate(); loadLabels(); };
-  $('inAmbMode').onchange = e => { SETWX(e.target.value === 'ph'); envUpdate(); loadLabels(); };
-  $('inSite').onchange = e => { IN.site = e.target.value; envUpdate(); loadLabels(); };
-  $('inOrient').onchange = e => { IN.orient = +e.target.value; envUpdate(); loadLabels(); };
+  $('inDate').min = '1900-01-01'; $('inDate').max = '2100-12-31';
+  guardEnv('inDate', e => { const v = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '1900-01-01' && v <= '2100-12-31' && !isNaN(Date.parse(v))) IN.date = v; else { revertEnvControls(); showToast('Please enter a valid date between 1900 and 2100.'); } });
+  guardEnv('inTime', e => { const v = e.target.value; if (/^\d{2}:\d{2}/.test(v)) IN.time = v; else { revertEnvControls(); showToast('Please enter a valid time (HH:MM).'); } });
+  guardEnv('inAmbMode', e => { SETWX(e.target.value === 'ph'); });
+  guardEnv('inSite', e => { IN.site = e.target.value; });
+  guardEnv('inOrient', e => { const v = +e.target.value; if (isFinite(v)) IN.orient = v; else revertEnvControls(); });
   $('inV').oninput = e => { const v = parseFloat(e.target.value); if (isFinite(v)) { IN.V = clamp(v, 300, 600); IN.Vlegs = [IN.V, IN.V, IN.V]; } };
   $('inChg').oninput = e => { IN.chargePct = +e.target.value; refreshLabels(); };
   $('chgM').onclick = () => { IN.chargeKg = Math.max(0.5, IN.chargeKg - 0.1); $('inChg').value = IN.chargePct; refreshLabels(); };
@@ -2540,7 +2558,7 @@ function bind() {
   $('hpReset').onclick = () => { if (psig(ST.d.Pd) < P.HPin) ST.hpTrip = false; else alertMsg = 'HP switch will not reset until head pressure is below ' + P.HPin + ' psig'; };
   document.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => {
     const sc = b.dataset.sc; Object.assign(IN, { turns: 0, bulb: 'ok', fault: 'none', nc: 0, efault: 'none', wfault: 'none' }); IN.chargePct = 100;
-    if (sc === 'under') IN.chargePct = 75; if (sc === 'over') IN.chargePct = 120; if (sc === 'hot') { IN.Tamb = 44; IN.weather = false; } if (sc === 'good') { IN.Tamb = 35; IN.weather = false; }
+    if (sc === 'under') IN.chargePct = 75; if (sc === 'over') IN.chargePct = 120; if (sc === 'hot' || sc === 'good') { if (envLocked() && WXON()) showToast('Outdoor temperature not changed: the weather source is locked while the simulation is running. Press \u25A0 Stop, then \u27F2 Reset, to use this preset.'); else { IN.Tamb = sc === 'hot' ? 44 : 35; SETWX(false); } }
     if (sc === 'loose') IN.bulb = 'loose'; if (sc === 'lost') IN.bulb = 'lost';
     ST.tstat = true; syncInputs();
   });
@@ -2550,6 +2568,44 @@ function bind() {
   $('qNew').onclick = newQ; $('qChk').onclick = checkQ;
 }
 const WXON = () => IN.weather; const SETWX = v => { IN.weather = v; };
+
+// ---- v1.1: environment lock (date, time, weather source, place, glass orientation) + crash protection ----
+const envLocked = () => !!(ST && (ST.started || ST.t > 0));
+const ENV_IDS = ['inDate', 'inTime', 'inAmbMode', 'inSite', 'inOrient'];
+const LOCK_MSG = '🔒 Locked while the simulation is running. Press ■ Stop, then ⟲ Reset, before changing the date, time, weather source, place or glass orientation.';
+let toastTimer = 0, lastFaultMsg = '', lastFaultAt = 0;
+(function () { const s = document.createElement('style'); s.textContent = '.envlocked{opacity:.55;cursor:not-allowed!important;background:#eceff1!important}'; document.head.appendChild(s); })();
+function showToast(msg, bad) {
+  let el = document.getElementById('simToast');
+  if (!el) { el = document.createElement('div'); el.id = 'simToast'; el.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;width:max-content;max-width:min(92vw,560px);padding:10px 16px;border-radius:8px;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3);cursor:pointer;display:none;color:#fff'; el.onclick = () => { el.style.display = 'none'; }; document.body.appendChild(el); }
+  el.style.background = bad ? '#b71c1c' : '#e65100'; el.textContent = msg; el.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.display = 'none'; }, bad ? 15000 : 6000);
+}
+function applyEnvLock() {
+  const lk = envLocked();
+  ENV_IDS.forEach(id => { const e = $(id); if (!e) return; e.classList.toggle('envlocked', lk); e.title = lk ? 'Locked while running — press Stop, then Reset' : ''; });
+}
+function revertEnvControls() { $('inDate').value = IN.date; $('inTime').value = IN.time; $('inAmbMode').value = WXON() ? 'ph' : 'manual'; $('inOrient').value = IN.orient; $('inSite').value = IN.site; }
+function guardEnv(id, apply) {
+  const e = $(id);
+  e.onchange = ev => { if (envLocked()) { revertEnvControls(); showToast(LOCK_MSG); return; } apply(ev); envUpdate(); loadLabels(); };
+  const block = ev => { if (envLocked()) { ev.preventDefault(); showToast(LOCK_MSG); } };
+  e.addEventListener('mousedown', block);
+  e.addEventListener('keydown', ev => { if (ev.key !== 'Tab') block(ev); });
+}
+const IN_DEF = { Tamb: 35, ppl: 44, lit: 100, sun: 400, orient: -90, V: 460, chargePct: 100, turns: 0, spd: 5 };
+function sanitizeIN() {
+  let fixed = false;
+  for (const k in IN_DEF) if (k in IN && !(typeof IN[k] === 'number' && isFinite(IN[k]))) { IN[k] = IN_DEF[k]; fixed = true; }
+  if (!(SPEEDS[IN.spd] > 0)) { IN.spd = 5; fixed = true; }
+  if (fixed) showToast('An invalid input value was replaced by its default.');
+}
+function simFault(err) {
+  console.error(err);
+  if (ST) { ST.started = false; ST.paused = false; }
+  const m = err && err.message ? err.message : String(err);
+  if (m !== lastFaultMsg || performance.now() - lastFaultAt > 8000) { lastFaultMsg = m; lastFaultAt = performance.now(); showToast('⚠ The simulation hit an internal error and was stopped (' + m + '). Press ⟲ Reset all to continue.', true); }
+}
 
 // ---- coffee shop: loads, hours, Philippine weather, start gate ----
 if (!IN.date) { const d = new Date(), z = n => String(n).padStart(2, '0'); IN.date = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
@@ -2566,7 +2622,7 @@ function loadLabels() {
   $('vPpl').textContent = IN.ppl + ' people  (' + (IN.ppl - SHOP.staff) + ' customers + ' + SHOP.staff + ' staff)';
   $('vLit').textContent = (SHOP.lightKW * IN.lit / 100).toFixed(2) + ' kW  (' + IN.lit + ' %)';
   $('vSun').textContent = Math.round(IN.sun) + ' W/m²  → ' + solarKW().toFixed(1) + ' kW through the glass';
-  $('inSun').disabled = wx; $('inAmb').disabled = wx; $('inDate').disabled = ST.t > 0; $('inTime').disabled = ST.t > 0; $('inSite').disabled = false;
+  $('inSun').disabled = wx; $('inAmb').disabled = wx; applyEnvLock();
   if (wx) $('inAmb').value = IN.Tamb.toFixed(1);
   if (!wx && document.activeElement !== $('inSun')) $('inSun').value = IN.sun;
   $('wxBox').style.display = wx ? 'block' : 'none';
@@ -2588,7 +2644,7 @@ function startUI() {
     : stopped ? '■ Simulation <b>stopped</b> at ' + IN.nowDate + ' ' + hhmm(IN.nowH) + ' — everything is frozen. <b>Resume</b> continues from here; <b>Reset</b> starts over.'
     : 'Simulation is <b>not started</b>: the clock is stopped and the room temperature stays where it is — nothing heats or cools until you press Start. Choose the date, time, place, shop loads, charge and thermostat first.';
   $('startBox').style.background = ST.started ? '#f6f8fb' : stopped ? 'linear-gradient(#fdecea,#fff 70%)' : 'linear-gradient(#e9f7ec,#fff 70%)';
-  $('inDate').disabled = $('inTime').disabled = ST.t > 0;
+  applyEnvLock();
   const ac = $('acBanner'); if (ac) ac.style.display = (ST.started && ST.Troom > 27 && !ST.tstat) ? 'block' : 'none';
 }
 let alertMsg = '';
@@ -2666,9 +2722,11 @@ function bindSound() {
 
 // ---------------- main loop ----------------
 let lastLbl = 0, lastT = null, lastMath = 0, lastV = null;
-function frame(ts) {
+function frameBody(ts) {
   const rdt = lastT === null ? 0.016 : Math.min((ts - lastT) / 1000, 0.1); lastT = ts;
   let v = lastV;
+  sanitizeIN();
+  if (!(isFinite(ST.t) && isFinite(ST.Troom) && isFinite(ST.Tb) && isFinite(ST.kWh))) { ST = freshState(); lastV = null; showToast('\u26A0 The simulation state became invalid (NaN) and was reset. Check the inputs and press Start again.', true); return; }
   const h = SPEEDS[IN.spd] >= 120 ? 1 : 0.5; let simTot = 0;
   const frz = ST.paused || !ST.started;
   if (!frz) {
@@ -2691,8 +2749,8 @@ function frame(ts) {
     if (tab === 't-math') updateMath(v);
     if (tab === 't-meas') updateBench(v);
   }
-  requestAnimationFrame(frame);
 }
+function frame(ts) { try { frameBody(ts); } catch (err) { simFault(err); } requestAnimationFrame(frame); }
 
 // ============================ ADVANCED FEATURES ============================
 function resetIN() {
@@ -3474,6 +3532,7 @@ function buildSpec() {
 }
 function buildLog() {
   const E = [
+    ['04 Dec 16:50', 'b', 'User report: the app hung with NaN when switching from weather-by-date to manual. Cause: the Philippine climate interpolation read past December in its month table, so from 16 December onward the outdoor temperature became NaN, an exception killed the animation loop, and manual mode kept the NaN. Fixed the interpolation (year-end wraps to January). Date, time, place, weather source and glass orientation are now chosen before Start and locked while running (message: press Stop, then Reset). The frame loop can no longer die: errors stop the run with a message, and invalid or non-numeric inputs are replaced by defaults.'],
     ['04 Dec 11:05', 'u', 'Replace the credit name with mine; room frozen until a Start simulation button; room = small coffee shop with glass on one side, other three sides adjoin shops; people, lighting, sun and coffee-machine loads; ambient by slider or Philippine weather for a chosen date and time; shop open 9 AM to 12 noon.'],
     ['04 Dec 12:27', 'u', 'Add Stop and Reset buttons beside Start; before opening time there must be no customers and no machines, only staff and lighting; show the banner "Aircon not yet ON" when the room is above 27 °C and the thermostat is off; offer Manila, Cebu, Davao and Baguio as weather places.'],
     ['04 Dec 12:50', 'c', 'Start box now has Start/Resume, Stop (freezes clock and room, keeps the state) and Reset. Outside 09:00–12:00 the shop has no customers and no coffee machines; staff and lights only from 07:00 to 13:00, empty and dark otherwise. Red banner Aircon not yet ON when the simulation is running, room above 27 °C and the thermostat off. Weather place choice: Metro Manila, Cebu, Davao, Baguio, Iloilo (PAGASA normals, 1991–2020 except Iloilo 1991–2009).'],
@@ -3599,10 +3658,89 @@ requestAnimationFrame(frame);
   });
   setInterval(function(){
     var d=g('inDate'),n=g('dtNote'); if(!d||!n)return;
-    n.innerHTML=d.disabled
-      ? '\uD83D\uDD12 Date and time are locked because the simulation has started. Press <b>Reset</b> to change them.'
-      : '\u2461 Then press Start. Date and time cannot be changed once the simulation has started. Press Reset to change them.';
+    n.innerHTML=d.classList.contains('envlocked')
+      ? '\uD83D\uDD12 Date, time, place and weather source are locked while the simulation is running. Press <b>\u25A0 Stop</b>, then <b>\u27F2 Reset</b>, to change them.'
+      : '\u2461 Choose the date, time, place and weather source <b>before</b> pressing Start. They cannot be changed while the simulation is running: press <b>\u25A0 Stop</b>, then <b>\u27F2 Reset</b> first.';
   },500);
+})();
+</script>
+<script>
+/* v1.1: pause automatically when the page is hidden (phone locked, app or tab switched). It never resumes by itself. */
+document.addEventListener('visibilitychange', function () {
+  try {
+    if (document.hidden && ST && ST.started && !ST.paused) {
+      document.getElementById('btnPause').click(); window.__autoPaused = true;
+    } else if (!document.hidden && window.__autoPaused) {
+      window.__autoPaused = false;
+      if (ST && ST.paused) showToast('Paused while the page was hidden. Press \u25B6 Run to continue.');
+    }
+  } catch (e) {}
+});
+</script>
+<style>
+body{min-height:100vh;min-height:100dvh}
+#rotateHint{display:none;align-items:center;gap:10px;background:#fff8e6;border-bottom:1px solid #f1d48b;color:#5d4a00;font-size:13px;padding:6px 10px}
+#rotateHint span{flex:1}
+#rotateHint button{min-width:44px;min-height:44px;border:0;background:transparent;font-size:18px;color:#5d4a00;cursor:pointer}
+@media (orientation:portrait) and (max-width:768px){#rotateHint{display:flex}}
+.stepwrap{display:flex;gap:6px;align-items:center}
+.stepwrap>input{flex:1 1 auto;min-width:0;width:auto!important}
+.stepwrap>button{flex:0 0 auto;min-width:44px;min-height:44px;padding:0;font-size:20px;line-height:1}
+.stepwrap>button:disabled{opacity:.4}
+</style>
+<script>
+/* v1.1 mobile helpers: rotate hint and - / + steppers on the speed and ambient controls */
+(function () {
+  try {
+    var hd = document.querySelector('header');
+    if (hd && !sessionStorage.getItem('rotateHintOff')) {
+      var d = document.createElement('div'); d.id = 'rotateHint';
+      d.innerHTML = '<span>\uD83D\uDCF1\u21BB Tip: turn your phone sideways for larger schematic and P-h diagrams.</span><button type="button" aria-label="Dismiss">\u2715</button>';
+      d.querySelector('button').onclick = function () { d.style.display = 'none'; try { sessionStorage.setItem('rotateHintOff', '1'); } catch (e) {} d.id = 'rotateHintGone'; };
+      hd.insertAdjacentElement('afterend', d);
+    }
+  } catch (e) {}
+  function stepper(id, step, label) {
+    var el = document.getElementById(id); if (!el || el.parentNode.classList.contains('stepwrap')) return;
+    var w = document.createElement('div'); w.className = 'stepwrap';
+    var mk = function (txt, dir, aria) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = txt; b.setAttribute('aria-label', aria + ' ' + label);
+      b.onclick = function () { if (el.disabled) return; var v = parseFloat(el.value); if (!isFinite(v)) v = parseFloat(el.min) || 0;
+        v = Math.min(parseFloat(el.max), Math.max(parseFloat(el.min), v + dir * step)); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }; return b; };
+    var m = mk('\u2212', -1, 'Decrease'), p = mk('+', 1, 'Increase');
+    el.parentNode.insertBefore(w, el); w.appendChild(m); w.appendChild(el); w.appendChild(p);
+    setInterval(function () { m.disabled = p.disabled = el.disabled; }, 400);
+  }
+  stepper('inSpd', 1, 'simulation speed'); stepper('inAmb', 1, 'outdoor ambient');
+})();
+</script>
+<style>
+@media (max-width:768px){
+ #nav .docs-tab{display:none}
+ #nav.docsopen{flex-wrap:wrap;overflow:visible;gap:4px;padding-bottom:6px}
+ #nav.docsopen .docs-tab{display:block;flex:1 1 calc(50% - 4px);text-align:left;background:rgba(255,255,255,.08);border-radius:8px;border-bottom-color:transparent}
+ #nav.docsopen .docs-tab.on{background:rgba(95,208,255,.25)}
+}
+@media (min-width:769px){#nav .docs-toggle{display:none}}
+</style>
+<script>
+/* v1.1: on narrow screens, reference tabs \u2467\u2013\u246D go into one "Docs / Info" menu. The tab buttons themselves stay in place. */
+(function () {
+  var nav = document.getElementById('nav'); if (!nav) return;
+  var docs = ['howto', 'concepts', 'math', 'limits', 'acc', 'spec', 'log'], first = null;
+  docs.forEach(function (k) { var b = nav.querySelector('button[data-t="' + k + '"]'); if (b) { b.classList.add('docs-tab'); first = first || b; } });
+  if (!first) return;
+  var tg = document.createElement('button'); tg.type = 'button'; tg.className = 'docs-toggle';
+  nav.insertBefore(tg, first);
+  function sync() {
+    var act = nav.querySelector('button.docs-tab.on');
+    tg.classList.toggle('on', !!act);
+    tg.textContent = (act ? act.textContent.trim() : 'Docs / Info') + (nav.classList.contains('docsopen') ? ' \u25B4' : ' \u25BE');
+    window.dispatchEvent(new Event('resize'));
+  }
+  tg.addEventListener('click', function (e) { e.stopPropagation(); nav.classList.toggle('docsopen'); sync(); });
+  nav.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b || b === tg) return; nav.classList.remove('docsopen'); setTimeout(sync, 40); });
+  document.addEventListener('click', function (e) { if (nav.classList.contains('docsopen') && !nav.contains(e.target)) { nav.classList.remove('docsopen'); sync(); } });
+  sync();
 })();
 </script>
 </body>

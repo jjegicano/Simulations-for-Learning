@@ -1,3 +1,20 @@
+<!--
+  Simulations for Learning — R-410A HVAC/R Thermodynamic & Diagnostic Simulator
+  Copyright (C) 2026 Joseph John Evidente Gicano, RMEE, LPT
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program. If not, see <https://www.gnu.org/licenses/>.
+-->
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Simulation for Learning Basic Concepts</title>
@@ -13,9 +30,11 @@ a.b.m{background:#00897b}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
 .pair .card{margin:14px 0 0}
 @media(max-width:600px){.pair{grid-template-columns:1fr}}
+.device-badge{display:inline-block;margin-left:2px;padding:2px 8px;font-size:.78rem;font-weight:600;color:#fff;background:#0d6efd;border-radius:12px;vertical-align:middle}
+a.b.recommended-link{outline:3px solid rgba(13,110,253,.35);outline-offset:2px}
 footer{text-align:center;font-size:12px;color:#5f6b7a;padding:16px}
 </style></head><body>
-<header><h1> Initially we only have an airconditioning simulator , more will be added later </h1><p> Based on Carrier 10 TR 38HOP and 40RUA </p></header>
+<header><h1> Initially we only have an air-conditioning simulator; more will be added later. </h1><p> Based on Carrier 10 TR 38HOP and 40RUA </p></header>
 <main>
 <div class="pair">
 <div class="card"><h2>Basic Trainer v1.0</h2><p>Start here: run the unit, read the gauges, practise measuring superheat and subcooling.</p>
@@ -130,4 +149,21 @@ footer{text-align:center;font-size:12px;color:#5f6b7a;padding:16px}
 
 </main>
 <footer>Joseph John Evidente Gicano, RMEE, LPT · General Public License</footer>
+<script>
+/* Device hint: marks the version that suits the visitor. It never redirects. */
+(function () {
+  try {
+    var isMobile = window.innerWidth <= 820 && window.matchMedia('(pointer: coarse)').matches;
+    document.querySelectorAll('a.b').forEach(function (a) {
+      var phone = a.classList.contains('m');
+      if (phone === isMobile) {
+        a.classList.add('recommended-link');
+        var t = document.createElement('span'); t.className = 'device-badge';
+        t.textContent = isMobile ? 'Best for your phone' : 'Best for your PC';
+        a.insertAdjacentElement('afterend', t);
+      }
+    });
+  } catch (e) {}
+})();
+</script>
 </body></html>

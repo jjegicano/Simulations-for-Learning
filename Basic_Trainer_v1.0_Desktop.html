@@ -1,3 +1,20 @@
+<!--
+  Simulations for Learning — R-410A HVAC/R Thermodynamic & Diagnostic Simulator
+  Copyright (C) 2026 Joseph John Evidente Gicano, RMEE, LPT
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program. If not, see <https://www.gnu.org/licenses/>.
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -170,7 +187,7 @@ footer{background:linear-gradient(90deg,#0d47a1,#00897b);color:#e3f2fd}
       <div class="small" style="font-weight:700;color:#1565c0;margin-bottom:2px">① Set the start date &amp; time first</div>
       <label style="margin-top:2px">Simulation start — date &amp; time (Philippine time)</label>
       <div class="row"><input type="date" id="inDate"><input type="time" id="inTime"></div>
-      <div class="note" id="dtNote">② Then press Start. Date and time cannot be changed once the simulation has started. Press Reset to change them.</div>
+      <div class="note" id="dtNote">② Choose the date, time, place and weather source <b>before</b> pressing Start. They cannot be changed while the simulation is running: press <b>■ Stop</b>, then <b>⟲ Reset</b> first.</div>
     </div>
       <button class="btn pri" id="btnStart" style="width:100%;font-size:16px;padding:12px;background:#2e7d32;border-color:#2e7d32">▶ START SIMULATION</button>
       <button class="btn" id="btnStop" style="display:none;width:100%;font-size:16px;padding:12px;background:#c62828;border-color:#c62828;color:#fff">■ STOP</button>
@@ -804,7 +821,7 @@ function phClimate(doy, site) {
   const W = phSite(site).d;
   const cum = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365], mid = i => (cum[i] + cum[i + 1]) / 2;
   const x = doy - 0.5; let i = 0; while (i < 11 && x >= mid(i + 1)) i++;
-  let a = i, b = (i + 1) % 12, xa = mid(a), xb = mid(i + 1); if (x < mid(0)) { a = 11; b = 0; xa = mid(11) - 365; xb = mid(0); }
+  let a = i, b = (i + 1) % 12, xa = mid(a), xb = i < 11 ? mid(i + 1) : mid(0) + 365; if (x < mid(0)) { a = 11; b = 0; xa = mid(11) - 365; xb = mid(0); }
   const f = (x - xa) / (xb - xa), r = [0, 0, 0, 0]; for (let k = 0; k < 4; k++) r[k] = W[a][k] + (W[b][k] - W[a][k]) * f;
   return { tmax: r[0], tmin: r[1], td: r[2], rd: r[3] };
 }
@@ -1957,6 +1974,7 @@ function buildLimits() {
 // ---------------- build log ----------------
 function buildLog() {
   const E = [
+    ['04 Dec 16:50', 'b', 'User report: the app hung with NaN when switching from weather-by-date to manual. Cause: the Philippine climate interpolation read past December in its month table, so from 16 December onward the outdoor temperature became NaN, an exception killed the animation loop, and manual mode kept the NaN. Fixed the interpolation (year-end wraps to January). Date, time, place, weather source and glass orientation are now chosen before Start and locked while running (message: press Stop, then Reset). The frame loop can no longer die: errors stop the run with a message, and invalid or non-numeric inputs are replaced by defaults.'],
     ['04 Dec 11:05', 'u', 'Replace the credit name with mine; room temperature must not rise until a Start simulation button is pressed; room = small coffee shop with glass on one side, other three sides adjoin shops back to back; loads from people, lighting, the sun and coffee machines; ambient by slider or by Philippine weather for a chosen date and time; shop open 9 AM to 12 noon.'],
     ['04 Dec 12:27', 'u', 'Add Stop and Reset buttons beside Start; before opening time there must be no customers and no machines, only staff and lighting; show the banner "Aircon not yet ON" when the room is above 27 °C and the thermostat is off; offer Manila, Cebu, Davao and Baguio as weather places.'],
     ['04 Dec 12:50', 'c', 'Start box now has Start/Resume, Stop (freezes clock and room, keeps the state) and Reset. Outside 09:00–12:00 the shop has no customers and no coffee machines; staff and lights only from 07:00 to 13:00, empty and dark otherwise. Red banner Aircon not yet ON when the simulation is running, room above 27 °C and the thermostat off. Weather place choice: Metro Manila, Cebu, Davao, Baguio, Iloilo (PAGASA normals, 1991–2020 except Iloilo 1991–2009).'],
@@ -2034,11 +2052,12 @@ function bind() {
   $('inCof').onchange = e => { IN.cof = e.target.value; envUpdate(); loadLabels(); };
   $('inHours').onchange = e => { IN.hours = e.target.checked; envUpdate(); loadLabels(); };
   $('inSun').oninput = e => { IN.sun = +e.target.value; envUpdate(); loadLabels(); };
-  $('inDate').onchange = e => { if (e.target.value) IN.date = e.target.value; envUpdate(); loadLabels(); };
-  $('inTime').onchange = e => { if (e.target.value) IN.time = e.target.value; envUpdate(); loadLabels(); };
-  $('inAmbMode').onchange = e => { SETWX(e.target.value === 'ph'); envUpdate(); loadLabels(); };
-  $('inSite').onchange = e => { IN.site = e.target.value; envUpdate(); loadLabels(); };
-  $('inOrient').onchange = e => { IN.orient = +e.target.value; envUpdate(); loadLabels(); };
+  $('inDate').min = '1900-01-01'; $('inDate').max = '2100-12-31';
+  guardEnv('inDate', e => { const v = e.target.value; if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '1900-01-01' && v <= '2100-12-31' && !isNaN(Date.parse(v))) IN.date = v; else { revertEnvControls(); showToast('Please enter a valid date between 1900 and 2100.'); } });
+  guardEnv('inTime', e => { const v = e.target.value; if (/^\d{2}:\d{2}/.test(v)) IN.time = v; else { revertEnvControls(); showToast('Please enter a valid time (HH:MM).'); } });
+  guardEnv('inAmbMode', e => { SETWX(e.target.value === 'ph'); });
+  guardEnv('inSite', e => { IN.site = e.target.value; });
+  guardEnv('inOrient', e => { const v = +e.target.value; if (isFinite(v)) IN.orient = v; else revertEnvControls(); });
   $('inV').oninput = e => { const v = parseFloat(e.target.value); if (isFinite(v)) IN.V = clamp(v, 300, 600); };
   $('inChg').oninput = e => { IN.chargePct = +e.target.value; refreshLabels(); ST.lastSolve = -9; };
   $('chgM').onclick = () => { IN.chargePct = clamp(IN.chargePct - 0.1 / P.Mnom * 100, 50, 140); $('inChg').value = IN.chargePct; refreshLabels(); };
@@ -2053,7 +2072,7 @@ function bind() {
   $('hpReset').onclick = () => { if (psig(ST.d.Pd) < P.HPin) ST.hpTrip = false; else alertMsg = 'HP switch will not reset until head pressure is below ' + P.HPin + ' psig'; };
   document.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => {
     const sc = b.dataset.sc; Object.assign(IN, { chargePct: 100, turns: 0, bulb: 'ok', fault: 'none' });
-    if (sc === 'under') IN.chargePct = 75; if (sc === 'over') IN.chargePct = 120; if (sc === 'hot') { IN.Tamb = 44; IN.wx = false; } if (sc === 'good') { IN.Tamb = 35; IN.wx = false; }
+    if (sc === 'under') IN.chargePct = 75; if (sc === 'over') IN.chargePct = 120; if (sc === 'hot' || sc === 'good') { if (envLocked() && WXON()) showToast('Outdoor temperature not changed: the weather source is locked while the simulation is running. Press \u25A0 Stop, then \u27F2 Reset, to use this preset.'); else { IN.Tamb = sc === 'hot' ? 44 : 35; SETWX(false); } }
     if (sc === 'loose') IN.bulb = 'loose'; if (sc === 'lost') IN.bulb = 'lost';
     ST.tstat = true; syncInputs();
   });
@@ -2063,6 +2082,44 @@ function bind() {
   $('qNew').onclick = newQ; $('qChk').onclick = checkQ;
 }
 const WXON = () => IN.wx; const SETWX = v => { IN.wx = v; };
+
+// ---- v1.1: environment lock (date, time, weather source, place, glass orientation) + crash protection ----
+const envLocked = () => !!(ST && (ST.started || ST.t > 0));
+const ENV_IDS = ['inDate', 'inTime', 'inAmbMode', 'inSite', 'inOrient'];
+const LOCK_MSG = '🔒 Locked while the simulation is running. Press ■ Stop, then ⟲ Reset, before changing the date, time, weather source, place or glass orientation.';
+let toastTimer = 0, lastFaultMsg = '', lastFaultAt = 0;
+(function () { const s = document.createElement('style'); s.textContent = '.envlocked{opacity:.55;cursor:not-allowed!important;background:#eceff1!important}'; document.head.appendChild(s); })();
+function showToast(msg, bad) {
+  let el = document.getElementById('simToast');
+  if (!el) { el = document.createElement('div'); el.id = 'simToast'; el.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;width:max-content;max-width:min(92vw,560px);padding:10px 16px;border-radius:8px;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.3);cursor:pointer;display:none;color:#fff'; el.onclick = () => { el.style.display = 'none'; }; document.body.appendChild(el); }
+  el.style.background = bad ? '#b71c1c' : '#e65100'; el.textContent = msg; el.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.display = 'none'; }, bad ? 15000 : 6000);
+}
+function applyEnvLock() {
+  const lk = envLocked();
+  ENV_IDS.forEach(id => { const e = $(id); if (!e) return; e.classList.toggle('envlocked', lk); e.title = lk ? 'Locked while running — press Stop, then Reset' : ''; });
+}
+function revertEnvControls() { $('inDate').value = IN.date; $('inTime').value = IN.time; $('inAmbMode').value = WXON() ? 'ph' : 'manual'; $('inOrient').value = IN.orient; $('inSite').value = IN.site; }
+function guardEnv(id, apply) {
+  const e = $(id);
+  e.onchange = ev => { if (envLocked()) { revertEnvControls(); showToast(LOCK_MSG); return; } apply(ev); envUpdate(); loadLabels(); };
+  const block = ev => { if (envLocked()) { ev.preventDefault(); showToast(LOCK_MSG); } };
+  e.addEventListener('mousedown', block);
+  e.addEventListener('keydown', ev => { if (ev.key !== 'Tab') block(ev); });
+}
+const IN_DEF = { Tamb: 35, ppl: 44, lit: 100, sun: 400, orient: -90, V: 460, chargePct: 100, turns: 0, spd: 5 };
+function sanitizeIN() {
+  let fixed = false;
+  for (const k in IN_DEF) if (k in IN && !(typeof IN[k] === 'number' && isFinite(IN[k]))) { IN[k] = IN_DEF[k]; fixed = true; }
+  if (!(SPEEDS[IN.spd] > 0)) { IN.spd = 5; fixed = true; }
+  if (fixed) showToast('An invalid input value was replaced by its default.');
+}
+function simFault(err) {
+  console.error(err);
+  if (ST) { ST.started = false; ST.paused = false; }
+  const m = err && err.message ? err.message : String(err);
+  if (m !== lastFaultMsg || performance.now() - lastFaultAt > 8000) { lastFaultMsg = m; lastFaultAt = performance.now(); showToast('⚠ The simulation hit an internal error and was stopped (' + m + '). Press ⟲ Reset all to continue.', true); }
+}
 
 // ---- coffee shop: loads, hours, Philippine weather, start gate ----
 if (!IN.date) { const d = new Date(), z = n => String(n).padStart(2, '0'); IN.date = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
@@ -2079,7 +2136,7 @@ function loadLabels() {
   $('vPpl').textContent = IN.ppl + ' people  (' + (IN.ppl - SHOP.staff) + ' customers + ' + SHOP.staff + ' staff)';
   $('vLit').textContent = (SHOP.lightKW * IN.lit / 100).toFixed(2) + ' kW  (' + IN.lit + ' %)';
   $('vSun').textContent = Math.round(IN.sun) + ' W/m²  → ' + solarKW().toFixed(1) + ' kW through the glass';
-  $('inSun').disabled = wx; $('inAmb').disabled = wx; $('inDate').disabled = ST.t > 0; $('inTime').disabled = ST.t > 0; $('inSite').disabled = false;
+  $('inSun').disabled = wx; $('inAmb').disabled = wx; applyEnvLock();
   if (wx) $('inAmb').value = IN.Tamb.toFixed(1);
   if (!wx && document.activeElement !== $('inSun')) $('inSun').value = IN.sun;
   $('wxBox').style.display = wx ? 'block' : 'none';
@@ -2101,7 +2158,7 @@ function startUI() {
     : stopped ? '■ Simulation <b>stopped</b> at ' + IN.nowDate + ' ' + hhmm(IN.nowH) + ' — everything is frozen. <b>Resume</b> continues from here; <b>Reset</b> starts over.'
     : 'Simulation is <b>not started</b>: the clock is stopped and the room temperature stays where it is — nothing heats or cools until you press Start. Choose the date, time, place, shop loads, charge and thermostat first.';
   $('startBox').style.background = ST.started ? '#f6f8fb' : stopped ? 'linear-gradient(#fdecea,#fff 70%)' : 'linear-gradient(#e9f7ec,#fff 70%)';
-  $('inDate').disabled = $('inTime').disabled = ST.t > 0;
+  applyEnvLock();
   const ac = $('acBanner'); if (ac) ac.style.display = (ST.started && ST.Troom > 27 && !ST.tstat) ? 'block' : 'none';
 }
 let alertMsg = '';
@@ -2179,9 +2236,11 @@ function bindSound() {
 
 // ---------------- main loop ----------------
 let lastLbl = 0, lastT = null, lastMath = 0, lastV = null;
-function frame(ts) {
+function frameBody(ts) {
   const rdt = lastT === null ? 0.016 : Math.min((ts - lastT) / 1000, 0.1); lastT = ts;
   let v = lastV;
+  sanitizeIN();
+  if (!(isFinite(ST.t) && isFinite(ST.Troom) && isFinite(ST.Tb) && isFinite(ST.kWh))) { ST = freshState(); lastV = null; showToast('\u26A0 The simulation state became invalid (NaN) and was reset. Check the inputs and press Start again.', true); return; }
   const frz = ST.paused || !ST.started;
   if (!frz) {
     let simDt = rdt * SPEEDS[IN.spd];
@@ -2202,8 +2261,8 @@ function frame(ts) {
     if (tab === 't-math') updateMath(v);
     if (tab === 't-meas') updateBench(v);
   }
-  requestAnimationFrame(frame);
 }
+function frame(ts) { try { frameBody(ts); } catch (err) { simFault(err); } requestAnimationFrame(frame); }
 buildSchem(); bind(); syncInputs(); setMeasMode('sh'); buildSpec(); buildLimits(); buildLog(); newQ();
 requestAnimationFrame(frame);
 
@@ -2238,11 +2297,24 @@ requestAnimationFrame(frame);
   });
   setInterval(function(){
     var d=g('inDate'),n=g('dtNote'); if(!d||!n)return;
-    n.innerHTML=d.disabled
-      ? '\uD83D\uDD12 Date and time are locked because the simulation has started. Press <b>Reset</b> to change them.'
-      : '\u2461 Then press Start. Date and time cannot be changed once the simulation has started. Press Reset to change them.';
+    n.innerHTML=d.classList.contains('envlocked')
+      ? '\uD83D\uDD12 Date, time, place and weather source are locked while the simulation is running. Press <b>\u25A0 Stop</b>, then <b>\u27F2 Reset</b>, to change them.'
+      : '\u2461 Choose the date, time, place and weather source <b>before</b> pressing Start. They cannot be changed while the simulation is running: press <b>\u25A0 Stop</b>, then <b>\u27F2 Reset</b> first.';
   },500);
 })();
+</script>
+<script>
+/* v1.1: pause automatically when the page is hidden (phone locked, app or tab switched). It never resumes by itself. */
+document.addEventListener('visibilitychange', function () {
+  try {
+    if (document.hidden && ST && ST.started && !ST.paused) {
+      document.getElementById('btnPause').click(); window.__autoPaused = true;
+    } else if (!document.hidden && window.__autoPaused) {
+      window.__autoPaused = false;
+      if (ST && ST.paused) showToast('Paused while the page was hidden. Press \u25B6 Run to continue.');
+    }
+  } catch (e) {}
+});
 </script>
 </body>
 </html>
