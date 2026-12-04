@@ -1,24 +1,133 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HVAC-R Trainers — Superheat &amp; Subcooling</title>
+<title>Simulation for Learning Basic Concepts</title>
 <style>
 body{margin:0;font:16px/1.5 system-ui,Arial,sans-serif;background:linear-gradient(180deg,#e8f2ff,#f3eeff 55%,#fff6ec);color:#1d2733}
 header{background:linear-gradient(100deg,#0d47a1,#00897b);color:#fff;padding:18px 16px}
 h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.9;font-size:14px}
-main{max-width:720px;margin:0 auto;padding:16px}
+main{max-width:900px;margin:0 auto;padding:16px}
 .card{background:#fff;border:1px solid #d9dee5;border-radius:12px;padding:14px;margin:14px 0;box-shadow:0 2px 10px rgba(30,60,120,.08)}
 .card h2{margin:0 0 4px;font-size:18px;color:#0d47a1}.card p{margin:0 0 10px;font-size:14px;color:#5f6b7a}
 a.b{display:inline-block;margin:4px 6px 0 0;padding:10px 16px;border-radius:8px;background:#0b6bcb;color:#fff;text-decoration:none;font-weight:600}
 a.b.m{background:#00897b}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+.pair .card{margin:14px 0 0}
+@media(max-width:600px){.pair{grid-template-columns:1fr}}
 footer{text-align:center;font-size:12px;color:#5f6b7a;padding:16px}
 </style></head><body>
-<header><h1>HVAC-R Trainers</h1><p>10 TR R-410A split system (38HOP + 40RUA + TXV) · superheat &amp; subcooling simulators</p></header>
+<header><h1> Initially we only have an airconditioning simulator , more will be added later </h1><p> Based on Carrier 10 TR 38HOP and 40RUA </p></header>
 <main>
+<div class="pair">
 <div class="card"><h2>Basic Trainer v1.0</h2><p>Start here: run the unit, read the gauges, practise measuring superheat and subcooling.</p>
 <a class="b" href="Basic_Trainer_v1.0_Desktop.html">PC / laptop version</a><a class="b m" href="Basic_Trainer_v1.0_Mobile.html">Phone version</a></div>
 <div class="card"><h2>Advanced Trainer v1.0</h2><p>Extended version of the simulator.</p>
 <a class="b" href="Advanced_Trainer_v1.0_Desktop.html">PC / laptop version</a><a class="b m" href="Advanced_Trainer_v1.0_Mobile.html">Phone version</a></div>
+</div>
 <p style="font-size:13px;color:#5f6b7a">Tip: on a phone, turn the screen sideways for the larger drawings. Turn the sound slider on only if you want the equipment sound.</p>
+<!-- ===== PARAMETERS SECTION: paste just before </main> in index.html (its CSS is built in) ===== -->
+<style>
+.pm{margin:22px 0 8px}
+.pm h2{font-size:20px;color:#0d47a1;margin:0 0 4px}
+.pm .lead{font-size:14px;color:#5f6b7a;margin:0 0 12px}
+.pm .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.pm .c{background:#fff;border:1px solid #d9dee5;border-top:4px solid var(--k,#1e88e5);border-radius:10px;padding:10px 12px;box-shadow:0 2px 8px rgba(30,60,120,.07)}
+.pm .c h3{margin:0 0 6px;font-size:14px;color:var(--k,#1e88e5)}
+.pm .c ul{margin:0;padding-left:18px;font-size:13.5px}
+.pm .c li{margin:3px 0}
+.pm .adv{display:inline-block;font-size:11px;background:#ede7f6;color:#5e35b1;border-radius:4px;padding:0 5px;margin-left:4px;font-weight:600}
+.pm .try{background:#fff8e6;border:1px solid #f1d48b;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14px}
+.pm .try ol{margin:6px 0 0;padding-left:20px}
+@media(max-width:600px){
+.pm h2{font-size:22px}
+.pm .lead{font-size:15.5px}
+.pm .c{padding:12px 14px}
+.pm .c h3{font-size:17px;margin-bottom:8px}
+.pm .c ul{font-size:16px;padding-left:20px}
+.pm .c li{margin:6px 0}
+.pm .try{font-size:16px}
+.pm .adv{font-size:12px}
+}
+</style>
+<section class="pm">
+<h2>What you can change in the simulator</h2>
+<p class="lead">Press <b>▶ START SIMULATION</b> first. Nothing heats or cools until you do. Items marked <span class="adv">Advanced</span> are only in the Advanced Trainer.</p>
+<div class="g">
+
+<div class="c" style="--k:#2e7d32"><h3>▶ Start, speed and sound</h3><ul>
+<li><b>Start / Stop / Reset</b> the simulation</li>
+<li><b>Time scale</b> from 1× to 600×, so a full on/off cycle takes seconds to watch</li>
+<li><b>Pause</b> to read the gauges calmly</li>
+<li><b>Sound slider</b>: scroll compressor and condenser fans. Off until you move it</li></ul></div>
+
+<div class="c" style="--k:#1565c0"><h3>🌡 Thermostat</h3><ul>
+<li><b>ON / OFF</b> and <b>setpoint</b> (16–30 °C)</li>
+<li>Fixed <b>2 K deadband</b> around the setpoint, plus a 3-minute anti-short-cycle delay</li>
+<li><b>FAN ON</b> (blower runs continuously) or <b>AUTO</b> (runs with the compressor only)</li></ul></div>
+
+<div class="c" style="--k:#ef6c00"><h3>☀ Weather and room (a small coffee shop)</h3><ul>
+<li><b>Outdoor air temperature</b> (condenser inlet), 10–52 °C. Or choose <b>Philippine weather</b> by date and time: Iloilo, Manila, Cebu, Davao or Baguio</li>
+<li><b>Glass front facing</b> East, South, West or North, and the <b>sunshine</b> level</li>
+<li><b>People</b> in the shop, <b>lighting</b> and <b>coffee machines</b> (off, quiet, full)</li>
+<li><b>Shop hours</b> on or off (open 09:00–12:00)</li>
+<li><b>Supply voltage</b>, 3-phase</li></ul></div>
+
+<div class="c" style="--k:#e53935"><h3>⚗ Refrigerant charge</h3><ul>
+<li><b>Charge slider</b> 50–140 % of nominal</li>
+<li><b>±0.1 kg</b> buttons to recover or add refrigerant</li>
+<li>No receiver: extra charge raises <b>subcooling, head pressure and amps</b>. Too little gives <b>bubbles</b> in the sight glass, then high superheat</li></ul></div>
+
+<div class="c" style="--k:#8e24aa"><h3>🔧 TXV and sensing bulb</h3><ul>
+<li><b>Adjusting stem</b>: ½ turn clockwise or counter-clockwise changes the static superheat setting</li>
+<li><b>Bulb condition</b>: correctly mounted, loose, unmounted, or lost its charge</li></ul></div>
+
+<div class="c" style="--k:#c62828"><h3>⚠ Fault injection</h3><ul>
+<li>Dirty return-air filter</li><li>Evaporator blower failed</li><li>Dirty condenser coil</li><li>Condenser fan failed</li><li>Partly plugged filter-drier</li>
+<li>Reversed phase rotation (scroll runs backwards)</li>
+<li><b>Reset HP switch</b> after a high-pressure trip</li></ul></div>
+
+<div class="c" style="--k:#00897b"><h3>⚡ Quick scenarios (one click)</h3><ul>
+<li>Correct charge · 25 % undercharge · 20 % overcharge</li>
+<li>Hot day 44 °C · Loose bulb · Dead power element</li></ul></div>
+
+<div class="c" style="--k:#5e35b1"><h3>📏 Units</h3><ul>
+<li>Pressure: <b>psig, kPa(g) or bar(g)</b></li>
+<li>Temperature: <b>°C or °F</b></li>
+<li>Trend chart window: 15 min, 60 min or 3 h</li></ul></div>
+
+<div class="c" style="--k:#283593"><h3>🏗 System configuration <span class="adv">Advanced</span></h3><ul>
+<li><b>Cooling</b> or <b>heat-pump heating</b></li>
+<li>Metering device: <b>TXV</b>, fixed orifice or capillary tube</li>
+<li>TXV size: correct or oversized (2×)</li>
+<li>Compressor: <b>fixed-speed</b> or <b>inverter</b> scroll</li>
+<li><b>Line-set length</b> (5–50 m) and <b>lift</b> (−15 to +15 m)</li>
+<li>Outdoor relative humidity</li></ul></div>
+
+<div class="c" style="--k:#6d4c41"><h3>💧 Contaminants <span class="adv">Advanced</span></h3><ul>
+<li><b>Air (non-condensables)</b> in the system, 0–20 %</li>
+<li><b>Moisture</b> level in ppm. The drier removes it slowly while running</li></ul></div>
+
+<div class="c" style="--k:#ad1457"><h3>🔌 Electrical <span class="adv">Advanced</span></h3><ul>
+<li>Set <b>each supply leg</b> (L1–L2, L2–L3, L3–L1) to test unbalance</li>
+<li>Disconnect switch and breaker reset</li>
+<li>Control faults: blown fuse, open coil, broken Y wire, burnt contactor pole (single-phasing)</li>
+<li>Compressor winding faults: shorted, open, grounded</li>
+<li>Meter tests on the compressor terminals</li></ul></div>
+
+<div class="c" style="--k:#00838f"><h3>🎓 Practice modes <span class="adv">Advanced</span></h3><ul>
+<li><b>Commissioning</b>: nitrogen pressure test, evacuation, weigh in the charge</li>
+<li><b>Charging chart</b> with a live check</li>
+<li><b>Mystery fault</b> to diagnose, and a graded charging exercise</li>
+<li>Guided lessons</li></ul></div>
+
+</div>
+<div class="try"><b>Try these three first</b>
+<ol>
+<li>Press <b>Start</b>, turn the thermostat <b>ON</b> and raise the speed to 60×.</li>
+<li>Click <b>25 % undercharge</b>, then watch the sight glass bubbles and the superheat and subcooling readouts.</li>
+<li>Click <b>20 % overcharge</b>, then watch subcooling, head pressure and amps rise.</li>
+</ol></div>
+</section>
+
 </main>
 <footer>Joseph John Evidente Gicano, RMEE, LPT · General Public License</footer>
 </body></html>

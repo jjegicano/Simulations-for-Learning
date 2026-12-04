@@ -166,6 +166,12 @@ footer{background:linear-gradient(90deg,#0d47a1,#00897b);color:#e3f2fd}
 <div class="simgrid">
   <aside class="ctrl">
     <div id="startBox" class="card" style="margin-top:0;border-top:4px solid #2e7d32;background:linear-gradient(#e9f7ec,#fff 70%)">
+    <div id="dtBox" style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed #9ccc9f">
+      <div class="small" style="font-weight:700;color:#1565c0;margin-bottom:2px">① Set the start date &amp; time first</div>
+      <label style="margin-top:2px">Simulation start — date &amp; time (Philippine time)</label>
+      <div class="row"><input type="date" id="inDate"><input type="time" id="inTime"></div>
+      <div class="note" id="dtNote">② Then press Start. Date and time cannot be changed once the simulation has started. Press Reset to change them.</div>
+    </div>
       <button class="btn pri" id="btnStart" style="width:100%;font-size:16px;padding:12px;background:#2e7d32;border-color:#2e7d32">▶ START SIMULATION</button>
       <button class="btn" id="btnStop" style="display:none;width:100%;font-size:16px;padding:12px;background:#c62828;border-color:#c62828;color:#fff">■ STOP</button>
       <button class="btn" id="btnSimReset" style="display:none;width:100%;margin-top:6px;padding:8px">⟲ RESET (back to not-started)</button>
@@ -201,8 +207,6 @@ footer{background:linear-gradient(90deg,#0d47a1,#00897b);color:#e3f2fd}
     </div>
     <div class="card" style="margin-top:10px">
       <h3>Operating conditions</h3>
-      <label>Simulation start — date &amp; time (Philippine time)</label>
-      <div class="row"><input type="date" id="inDate"><input type="time" id="inTime"></div>
       <label>Outdoor ambient and sun come from</label>
       <select id="inAmbMode"><option value="manual">Slider / manual entry (constant)</option><option value="ph">Philippine weather by date &amp; time</option></select>
       <div id="wxBox" style="display:none">
@@ -282,6 +286,7 @@ footer{background:linear-gradient(90deg,#0d47a1,#00897b);color:#e3f2fd}
         <button class="btn" data-sc="hot">Hot day 44 °C</button>
         <button class="btn" data-sc="loose">Loose bulb</button>
         <button class="btn" data-sc="lost">Dead power element</button>
+        <button class="btn" id="scReset" title="Back to the not-started state with default settings. Date and time can be changed again." style="background:#eceff1;border-color:#607d8b;color:#263238;font-weight:700">⟲ Reset</button>
       </div>
     </div>
   </aside>
@@ -2220,6 +2225,23 @@ requestAnimationFrame(frame);
     if(ab)document.documentElement.style.setProperty('--bannerh',(ab.style.display==='none'?0:ab.offsetHeight)+'px');
   },250);
   g('lbPause').addEventListener('click',function(){var sb=g('btnStart');if(sb&&sb.style.display!=='none'){sb.click();return}var pb=g('btnPause');if(pb)pb.click()});
+})();
+</script>
+<script>
+/* Quick scenarios: Reset button + live lock note for the start date/time */
+(function(){
+  var g=function(i){return document.getElementById(i)};
+  var b=g('scReset');
+  if(b)b.addEventListener('click',function(){
+    var r=g('btnReset'); if(r)r.click();
+    var p=g('btnPause'); if(p)p.textContent='\u23F8 Pause';
+  });
+  setInterval(function(){
+    var d=g('inDate'),n=g('dtNote'); if(!d||!n)return;
+    n.innerHTML=d.disabled
+      ? '\uD83D\uDD12 Date and time are locked because the simulation has started. Press <b>Reset</b> to change them.'
+      : '\u2461 Then press Start. Date and time cannot be changed once the simulation has started. Press Reset to change them.';
+  },500);
 })();
 </script>
 </body>
